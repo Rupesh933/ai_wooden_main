@@ -24,7 +24,7 @@ support_agent = create_agent(
 )
 
 def run_support_agent_langchain(conversation_id, user_message, order_id, user_id):
-    conv = Conversation.objects.get(id=conversation_id)
+    conv = Conversation.objects.get(id=conversation_id) # take conversation object from database
     config = {"configurable": {"thread_id": str(conversation_id)}}
 
     contexual_message = f"[Context: This conversation is about Order #{order_id}, user: {user_id}] {user_message}"

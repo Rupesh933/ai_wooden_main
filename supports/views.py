@@ -38,7 +38,7 @@ def chat(request, order_id):
         # send user message and conversation to the LLM
         # reply = run_support_agent(user_message, conversation.id, order.id, request.user.id)
 
-        reply = run_support_agent_langchain(user_message, conversation.id, order.id, request.user.id)
+        reply = run_support_agent_langchain(conversation_id=conversation.id, user_message=user_message, order_id=order.id, user_id=request.user.id)
 
         # Store the LLM reply
         Message.objects.create(conversation=conversation, role="agent", content=reply)
