@@ -427,6 +427,8 @@ def run_support_agent(user_message, conversation_id, order_id, user_id):
             publish(conversation_id, event)
 
             print("Tool Call ===> ", call.name, call.args)
+
+            # log tool call
             AgentLog.objects.create(
                 conversation=conv,
                 event_type="tool_call",
@@ -448,6 +450,7 @@ def run_support_agent(user_message, conversation_id, order_id, user_id):
                 print("Tool Error ===> ", call.name, repr(e))
                 result = {"error": "This information is not available right now."}
 
+            # log tool result
             AgentLog.objects.create(
                 conversation=conv,
                 event_type="tool_result",
