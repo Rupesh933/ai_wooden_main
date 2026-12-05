@@ -413,7 +413,8 @@ def run_support_agent(user_message, conversation_id, order_id, user_id):
                 message=final_reply,
             )
             # Publish final reply to SSE stream
-            publish(conversation_id, {"type": "final", "message": final_reply})
+            event = {"type": "final", "message": final_reply}
+            publish(conversation_id, event)
             publish(conversation_id, DONE)
             return final_reply
 
@@ -456,7 +457,8 @@ def run_support_agent(user_message, conversation_id, order_id, user_id):
                 event_type="tool_result",
                 message=f"{call.name} returned: {str(result)[:200]}",
             )
-            publish(conversation_id, {"type": "tool_result", "message": f"{call.name} returned: {str(result)[:200]}"})
+            event = {"type": "tool_result", "message": f"{call.name} returned: {str(result)[:200]}"}
+            publish(conversation_id, event)
 
             result_parts.append({
                 "function_response": {
@@ -519,9 +521,11 @@ def run_manager_agent(case_summary, user_id, conversation_id):
             AgentLog.objects.create(
                 conversation=conv,
                 event_type="manager",
-                message=f"Decision: {decision[:500]}",
+                # message=f"Decision: {decision[:500]}",
+                message="Consulting risk agent for possible fraud because the manager's decision was ESCALATE_TO_RISK.",
             )
-            publish(conversation_id, {"type": "manager", "message": f"Decision: {decision[:500]}"})
+            # publish(conversation_id, {"type": "manager", "message": f"Decision: {decision[:500]}"})
+            publish(conversation_id, {"type": "manager", "message": "Consulting risk agent for fraud assessment."})
             return decision
 
         # Save the model's tool request in the history

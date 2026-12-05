@@ -115,12 +115,28 @@ class LangChainAgentOutputTests(TestCase):
 
         self.assertEqual(_extract_text_content("Hello!"), "Hello!")
 
-    @patch("supports.langchain_agents.support_agent.invoke")
-    def test_run_support_agent_langchain_returns_clean_string(self, mock_invoke):
+    @patch("supports.langchain_agents.publish")
+    @patch("supports.langchain_agents.create_agent")
+    def test_run_support_agent_langchain_returns_clean_string(self, mock_create_agent, mock_publish):
         from langchain_core.messages import AIMessage
         from .langchain_agents import run_support_agent_langchain
 
-        mock_invoke.return_value = {
+        user = User.objects.create_user(username="lc-test")
+        product = Product.objects.create(
+            name="Folding Bed",
+            price="200.00",
+            category="Furniture",
+        )
+        order = Order.objects.create(
+            user=user,
+            product=product,
+            product_name=product.name,
+            amount="200.00",
+        )
+        conversation = Conversation.objects.create(user=user, order=order)
+
+        mock_agent = mock_create_agent.return_value
+        mock_agent.invoke.return_value = {
             "messages": [
                 AIMessage(
                     content=[
@@ -134,11 +150,41 @@ class LangChainAgentOutputTests(TestCase):
             ]
         }
 
-        # Test with (user_message, conversation_id, order_id, user_id)
-        reply = run_support_agent_langchain("hey", 1, 10, 1)
+        reply = run_support_agent_langchain(conversation.id, "hey", order.id, user.id)
         self.assertEqual(reply, "Your folding bed is on its way!")
         self.assertIsInstance(reply, str)
 
-        # Test with inverted (conversation_id, user_message, order_id, user_id)
-        reply_inverted = run_support_agent_langchain(1, "hey", 10, 1)
-        self.assertEqual(reply_inverted, "Your folding bed is on its way!")
+        final_log = AgentLog.objects.get(conversation=conversation, event_type="final")
+        self.assertEqual(final_log.message, "Your folding bed is on its way!")
+
+        mock_publish.assert_any_call(
+            conversation.id,
+            {"type": "final", "message": "Your folding bed is on its way!"},
+        )
+
+    @patch("supports.langchain_agents.create_agent")
+    def test_run_manager_agent_langchain_returns_clean_string(self, mock_create_agent):
+        from langchain_core.messages import AIMessage
+        from .langchain_agents import run_manager_agent_langchain
+
+        mock_agent = mock_create_agent.return_value
+        mock_agent.invoke.return_value = {
+            "messages": [
+                AIMessage(
+                    content=[
+                        {
+                            "type": "text",
+                            "text": "Decision: DENY\nReason: Outside 30-day policy.\nNext step: Notify customer.",
+                            "extras": {"signature": "sig456"},
+                        }
+                    ]
+                )
+            ]
+        }
+
+        decision = run_manager_agent_langchain("Case summary", 1)
+        self.assertEqual(
+            decision,
+            "Decision: DENY\nReason: Outside 30-day policy.\nNext step: Notify customer.",
+        )
+        self.assertIsInstance(decision, str)

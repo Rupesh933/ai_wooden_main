@@ -27,3 +27,16 @@ def check_delivery_status(tracking_number: str, carrier: str) -> dict:
 def search_knowledge_base(query: str) -> dict:
     """Search Timbernest company documents including refund policy, warranty policy, and product FAQs. Use this when customer asks about company policies, warranty coverage, warranty claims, refund eligibility, or any general product information that requires accurate company documents."""
     return _search_knowledge_base(query)
+
+@tool
+def get_customer_risk_profile(user_id: int) -> dict:
+    """Get the complete risk profile for the current customer, including order history, refund patterns and refund-to-order ratio."""
+    return _get_customer_risk_profile
+
+
+# if we create this function here then python generate circular error so we create this function in langchain_agents.py file
+# def escalate_to_manager(case_summary: str) -> dict:
+#     """
+#     Escalate the case to the manager for a refund decision. Use this when the customer requests a refund or compensation. Prepare a detailed case summary including order details, refund history and customer complaint before escalating.
+#     """
+#     return 

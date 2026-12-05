@@ -131,6 +131,27 @@
     }
   }
 
+  function formatMessageText(message){
+    if (typeof message === "object" && message !== null) {
+      if (Array.isArray(message)) {
+        return message
+          .map((item) => {
+            if (typeof item === "string") return item;
+            if (item && typeof item === "object" && typeof item.text === "string") {
+              return item.text;
+            }
+            return "";
+          })
+          .join("");
+      }
+      if (typeof message.text === "string") {
+        return message.text;
+      }
+      return JSON.stringify(message);
+    }
+    return message == null ? "" : String(message);
+  }
+
   function appendMessage(role, name, message){
     const chatTranscript = document.getElementById("chat-transcript");
     if (!chatTranscript) return;
@@ -142,28 +163,29 @@
     }
 
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const text = formatMessageText(message);
+
+    const wrapper = document.createElement("div");
+    const meta = document.createElement("div");
+    meta.style.cssText = "font-size: 11px; color: #adb5bd; margin-bottom: 3px";
+
+    const bubble = document.createElement("div");
+    bubble.textContent = text;
 
     if (role === "user"){
-      const displayName = name || "{{ conversations.user.username }}";
-      chatTranscript.insertAdjacentHTML("beforeend", `
-        <div>
-          <div style="font-size: 11px; color: #adb5bd; margin-bottom: 3px">
-            ${displayName} · ${time}
-          </div>
-          <div class="bubble bubble-user rounded p-2 px-3 user-messages">${message}</div>
-        </div>
-      `);
+      const displayName = name || "{{ conversations.user.username|escapejs }}";
+      meta.textContent = `${displayName} · ${time}`;
+      bubble.className = "bubble bubble-user rounded p-2 px-3 user-messages";
     } else {
       const displayName = name || "Shree";
-      chatTranscript.insertAdjacentHTML("beforeend", `
-        <div class="text-end">
-          <div style="font-size: 11px; color: #adb5bd; margin-bottom: 3px">
-            ${displayName} (AI Agent) · ${time}
-          </div>
-          <div class="bubble bubble-agent rounded p-2 px-3 d-inline-block text-start">${message}</div>
-        </div>
-      `);
+      wrapper.className = "text-end";
+      meta.textContent = `${displayName} (AI Agent) · ${time}`;
+      bubble.className = "bubble bubble-agent rounded p-2 px-3 d-inline-block text-start";
     }
+
+    wrapper.appendChild(meta);
+    wrapper.appendChild(bubble);
+    chatTranscript.appendChild(wrapper);
 
     chatTranscript.scrollTop = chatTranscript.scrollHeight;
   }
@@ -182,16 +204,30 @@
     }
 
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const text = formatMessageText(message);
 
-    agentActivity.insertAdjacentHTML("beforeend", `
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="log-badge log-${type}">${type}</span>
-          <span class="text-muted" style="font-size: 11px">${time}</span>
-        </div>
-        <p class="mb-0 text-muted log-text">${message}</p>
-      </div>
-    `);
+    const wrapper = document.createElement("div");
+    const header = document.createElement("div");
+    header.className = "d-flex align-items-center gap-2 mb-1";
+
+    const badge = document.createElement("span");
+    badge.className = `log-badge log-${type}`;
+    badge.textContent = type;
+
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "text-muted";
+    timeSpan.style.fontSize = "11px";
+    timeSpan.textContent = time;
+
+    const logParagraph = document.createElement("p");
+    logParagraph.className = "mb-0 text-muted log-text";
+    logParagraph.textContent = text;
+
+    header.appendChild(badge);
+    header.appendChild(timeSpan);
+    wrapper.appendChild(header);
+    wrapper.appendChild(logParagraph);
+    agentActivity.appendChild(wrapper);
 
     agentActivity.scrollTop = agentActivity.scrollHeight;
   }
