@@ -134,3 +134,7 @@ GEMINI_MODEL = config("GEMINI_MODEL")
 
 
 STATICFILES_STORAGE = "whitenoise.storage.StaticFileStorage"
+
+CSRF_TRUSTED_ORIGINS = {
+    "https://web-production-d4890ef3.up.railway.app/"
+}
