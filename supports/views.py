@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404
 import json
+import queue
 from django.http import JsonResponse, StreamingHttpResponse
 import time
 
@@ -97,10 +98,15 @@ def conversation_stream(request, conversation_id):
         q = subscribe(conversation_id)
 
         try:
+            # Flush headers immediately so EventSource connects and proxies don't buffer
+            yield ": connected\n\n"
             while True:
-                event = q.get()  # wait for the next event
-
-                yield f"data: {json.dumps(event)}\n\n"
+                try:
+                    event = q.get(timeout=15)  # wait for the next event
+                    yield f"data: {json.dumps(event)}\n\n"
+                except queue.Empty:
+                    # Keepalive comment prevents proxy/idle timeouts
+                    yield ": ping\n\n"
 
         finally:
             unSubscribe(conversation_id, q)
