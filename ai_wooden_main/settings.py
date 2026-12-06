@@ -135,6 +135,13 @@ GEMINI_MODEL = config("GEMINI_MODEL")
 
 STATICFILES_STORAGE = "whitenoise.storage.StaticFileStorage"
 
-CSRF_TRUSTED_ORIGINS = {
-    "https://web-production-d4890ef3.up.railway.app/"
-}
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in config(
+        "CSRF_TRUSTED_ORIGINS",
+        default="https://web-production-d4890ef3.up.railway.app",
+    ).split(",")
+    if origin.strip()
+]
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
