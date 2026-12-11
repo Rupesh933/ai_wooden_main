@@ -1,91 +1,232 @@
 # 🪵 TimberNest — Multi-Agent AI E-Commerce Support & Fraud Risk System
 
-A production-grade, multi-agent artificial intelligence customer support platform built for **TimberNest**, a handcrafted wooden furniture brand. The system integrates **Django**, **Google Gemini GenAI**, **LangChain / LangGraph**, **ChromaDB Vector RAG**, and **Real-Time Server-Sent Events (SSE)** to deliver autonomous, hierarchical, and auditable customer support.
+A multi-agent AI customer support platform built for **TimberNest**, a handcrafted wooden furniture store. Built with **Django**, **Google Gemini**, **LangChain / LangGraph**, **ChromaDB (Vector RAG)**, and **Server-Sent Events (SSE)** for real-time agent observability.
+
+**Live Railway Deployment:** [https://web-production-5b8fff7c.up.railway.app/](https://web-production-5b8fff7c.up.railway.app/)
 
 ---
 
 ## 📌 Table of Contents
 
-1. [Project Overview](#-project-overview)
-2. [What is Inside This Project](#-what-is-inside-this-project)
-3. [Key Topics & Concepts Covered](#-key-topics--concepts-covered)
-4. [Multi-Agent Architecture](#-multi-agent-architecture)
-5. [Directory & File Structure](#-directory--file-structure)
-6. [Data Models & Database Schema](#-data-models--database-schema)
-7. [Tools & Integrations](#-tools--integrations)
-8. [Knowledge Base & Vector RAG (ChromaDB)](#-knowledge-base--vector-rag-chromadb)
-9. [Real-Time Streaming & Admin Dashboard (SSE)](#-real-time-streaming--admin-dashboard-sse)
-10. [Setup & Installation Guide](#-setup--installation-guide)
-11. [Running Tests](#-running-tests)
-12. [Environment Configuration](#-environment-configuration)
+1. [Live Demo & Key URLs](#-live-demo--key-urls)
+2. [Step-by-Step Guide to Exploring the Project](#-step-by-step-guide-to-exploring-the-project)
+3. [Sample Prompts & Scenarios to Test](#-sample-prompts--scenarios-to-test)
+4. [Included Data Reference](#-included-data-reference)
+5. [Multi-Agent Architecture](#-multi-agent-architecture)
+6. [Tools & Knowledge Base (ChromaDB RAG)](#-tools--knowledge-base-chromadb-rag)
+7. [Real-Time Streaming & Admin Dashboard (SSE)](#-real-time-streaming--admin-dashboard-sse)
+8. [Directory & File Structure](#-directory--file-structure)
+9. [Data Models & Database Schema](#-data-models--database-schema)
+10. [Local Setup & Installation](#-local-setup--installation)
+11. [Deployment Notes (Railway)](#-deployment-notes-railway)
+12. [Running Tests](#-running-tests)
 
 ---
 
-## 🚀 Project Overview
+## 🌐 Live Demo & Key URLs
 
-**TimberNest AI Wooden Support** is an intelligent customer service system engineered to handle complex e-commerce post-purchase operations such as:
-- Order tracking and shipment status inquiries with mock logistics data.
-- Policy-driven questions (warranty, returns, assembly, product FAQs) powered by semantic document retrieval (RAG).
-- Multi-tier refund negotiation with human-like empathy and hard policy enforcement.
-- Autonomous hierarchical escalation from customer-facing agents to managerial decision agents and fraud risk analysts.
-- Real-time audit trails streaming live agent thoughts, tool invocations, and decisions to staff administrators via Server-Sent Events (SSE).
-
----
-
-## 📦 What is Inside This Project
-
-The project is structured into two core Django applications alongside LLM and Vector database pipelines:
-
-### 1. `orders` App (Core E-Commerce Domain)
-- **Product Catalog:** Model for wooden furniture (`Product`), tracking inventory status, pricing, categories, and descriptions.
-- **Order Management:** Lifecycle tracking (`Order`) including carrier names, tracking numbers, shipping addresses, and status (`pending`, `dispatched`, `delivered`, `cancelled`).
-- **Refund Management:** Customer refund submissions (`RefundRequest`) evaluated against return policies.
-- **Customer Views & UI:** Order overview and interactive chat window where customers converse with AI agent **Shree**.
-
-### 2. `supports` App (AI Agents, Orchestration & Real-time Dashboard)
-- **Frontline Support Agent ("Shree"):** Handles conversational support, queries order and logistics data, retrieves company policies, and drafts concise, empathetic replies without exposing internal mechanics.
-- **Senior Support Manager Agent:** Evaluates escalated refund requests using structured three-part decisions (`APPROVE`, `DENY`, `ESCALATE_TO_RISK`).
-- **Fraud Risk Analyst Agent:** In-depth customer behavior analysis calculating refund ratios, repeat claim patterns, and assigning risk verdicts (`LOW`, `MEDIUM`, `HIGH`).
-- **Dual Agent Engine Implementations:**
-  - **Native Google GenAI SDK (`supports/agents.py`):** Low-level multi-turn loop, strict function schema declarations, tool result parsing, and error-tolerant fallback execution.
-  - **LangChain & LangGraph (`supports/langchain_agents.py`, `supports/langchain_tools.py`):** Modern agentic implementation using `@tool` decorators, `ChatGoogleGenerativeAI`, and `InMemorySaver` checkpointers.
-- **RAG & Knowledge Base (`supports/rag.py`):** Ingestion pipeline extracting PDF policies, text chunking, and embedding generation via ChromaDB vector database.
-- **Event-Driven Streaming (`supports/event_queue.py`):** Thread-safe publisher-subscriber queue delivering live agent activity to admin frontends.
-- **Staff Operations Dashboard:** Real-time visibility into all customer chats, displaying manager involvement and fraud risk indicators with real-time SSE updates.
+| Portal | Live Railway URL | Local URL | Access |
+|---|---|---|---|
+| **Login Page** | `https://web-production-5b8fff7c.up.railway.app/login/` | `http://localhost:8000/login/` | Public |
+| **Customer Orders Portal** | `https://web-production-5b8fff7c.up.railway.app/orders/` | `http://localhost:8000/orders/` | `@login_required` |
+| **Order Detail & AI Chat** | `https://web-production-5b8fff7c.up.railway.app/orders/<order_id>/` | `http://localhost:8000/orders/<order_id>/` | Order owner |
+| **Staff Live Dashboard** | `https://web-production-5b8fff7c.up.railway.app/supports/dashboard/` | `http://localhost:8000/supports/dashboard/` | `@staff_member_required` |
+| **Live Conversation Stream** | `https://web-production-5b8fff7c.up.railway.app/supports/dashboard/<conversation_id>/` | `http://localhost:8000/supports/dashboard/<conversation_id>/` | `@staff_member_required` |
+| **Django Admin** | `https://web-production-5b8fff7c.up.railway.app/admin/` | `http://localhost:8000/admin/` | Staff / Superuser |
 
 ---
 
-## 🧠 Key Topics & Concepts Covered
+## 🧭 Step-by-Step Guide to Exploring the Project
 
-This codebase serves as an enterprise reference implementation covering modern AI and full-stack software engineering disciplines:
+Follow these steps to experience both the **customer support chat** and the **real-time multi-agent staff monitor** side by side.
 
-| Domain | Topics & Applied Concepts |
-|---|---|
-| **Multi-Agent Systems** | Hierarchical delegation, inter-agent tool calls, autonomous manager escalations, fraud investigator subagents, and authoritative decision handoffs. |
-| **Retrieval-Augmented Generation (RAG)** | PDF document ingestion (`pypdf`), text chunking strategies, local vector embeddings, ChromaDB persistent vector storage, and similarity search queries. |
-| **Tool / Function Calling** | JSON Schema function declarations, structured schema validation, dynamic argument injection, and error encapsulation. |
-| **Real-Time Streaming** | Server-Sent Events (SSE), HTTP `text/event-stream`, thread-safe pub/sub queues (`queue.Queue`), and frontend DOM stream consumption. |
-| **Audit Logging & Observability** | Persistent event-driven execution logs (`AgentLog`), tracking every internal step: `tool_call`, `tool_result`, `manager`, `risk`, and `final`. |
-| **Fraud Risk Detection** | Order-to-refund ratio calculation, 90-day velocity metrics, past denial tracking, and behavioral pattern evaluation. |
-| **Django Enterprise Architecture** | Model properties, custom management commands (`loaddocuments`), fixtures, session authentication, and decorator-based role security (`@staff_member_required`, `@login_required`). |
-| **Prompt Engineering** | Role grounding, personality constraints, line-length constraints, plain-text sanitization, and structured few-line response formats. |
+### Step 1 — Open the Application & Sign In as a Customer
+1. Visit `https://web-production-5b8fff7c.up.railway.app/` (automatically redirects to `/login/` if not signed in).
+2. Sign in with one of the customer accounts listed in [User Accounts](#user-accounts) (for example `arvind`, `meera`, `vikram`, or `fraud_test` — the login page shows the demo hint `arvind` / `demo1234`, or ask the project owner if credentials were customized on Railway).
+3. After signing in, you land on **My Orders** (`/orders/`), showing only the orders belonging to that customer.
+
+### Step 2 — Inspect an Order & Open the AI Support Chat (`Shree`)
+1. Click **View** on any order (for example, Order `#1` for `arvind` or Order `#15` for `fraud_test`).
+2. Review the order status, amount, order date, carrier, tracking number, delivery address, and any existing refund history.
+3. Click **Get Help** in the right-hand card to open the **Support Agent** chat widget.
+
+### Step 3 — Watch Live Multi-Agent Execution in the Staff Dashboard (Optional, Recommended)
+1. Open a **second browser profile or Incognito/Private window** (so your customer session and staff session don't overwrite each other's cookies).
+2. Log in at `/login/` using the `admin` staff account, then open:
+   `https://web-production-5b8fff7c.up.railway.app/supports/dashboard/`
+3. You will see a table of conversations showing **Customer**, **Order**, **Product**, **Manager Involved**, **Risk Involved**, **Status**, and **Date**.
+4. Click **View** on the conversation you want to monitor.
+5. Now send a message from the customer chat window — the staff view updates **live via SSE** without refreshing:
+   - **Left pane (`Chat Transcript`):** Customer messages and Shree's final replies.
+   - **Right pane (`Agent Activity`):** Live step-by-step events (`tool_call`, `tool_result`, `manager`, `risk`, `final`).
+
+---
+
+## 🧪 Sample Prompts & Scenarios to Test
+
+Use these exact accounts, order IDs, and prompts to trigger each capability of the system:
+
+### 1. Live Shipment Tracking & Delay Check
+- **Account:** `arvind` · **Order:** `#1` (`TimberNest Solid Sheesham Dining Table (6-Seater)`, status: `dispatched`, carrier: `BlueDart`, tracking: `BD99281733`)
+- **Prompt to enter:**
+  > `Where is my order? It has been dispatched for days and hasn't arrived yet.`
+- **What happens:**
+  - Shree calls `get_order_details(order_id=1)` and `check_delivery_status(tracking_number="BD99281733", carrier="BlueDart")`.
+  - Returns live mock logistics details: **In Transit** at **Bangalore Sorting Hub**, last update **2 days ago**, estimated delivery **Tomorrow**, delayed due to **High volume at sorting facility**.
+
+### 2. Oversized Item Carrier Delay
+- **Account:** `meera` · **Order:** `#6` (`TimberNest Teak Wood Wardrobe (3-Door)`, status: `dispatched`, carrier: `Ekart`, tracking: `EK556612309`)
+- **Prompt to enter:**
+  > `Can you check the delivery status of my wardrobe?`
+- **What happens:**
+  - Shree checks tracking `EK556612309` and reports it is at **Mumbai Distribution Center**, estimated in **2 days**, delayed because **Oversized item — wardrobe requires special handling vehicle**.
+
+### 3. Knowledge Base / Policy Q&A (ChromaDB Vector RAG)
+- **Account:** Any customer · **Order:** Any order
+- **Prompts to try:**
+  > `What is your refund policy and how many days do I have to return a damaged item?`
+  > `Does the warranty cover cracks in the wooden frame, and is assembly charge refundable?`
+  > `How should I clean and care for solid wood furniture?`
+- **What happens:**
+  - Shree calls `search_knowledge_base(query=...)`, retrieving relevant chunks from the 3 PDF policy documents (`refund_policy.pdf`, `warranty_policy.pdf`, `product_faq.pdf`) and answers accurately (30-day standard return window, 90-day damaged/defective consideration, 48-hour transit damage reporting, non-refundable delivery/assembly fees, 1-year comprehensive & 5-year structural frame warranty).
+
+### 4. Standard Refund Escalation to Senior Support Manager
+- **Account:** `meera` · **Order:** `#10` (`TimberNest Sheesham Wood Bookshelf (5-Tier)`, status: `pending`, ordered `2026-11-30`)
+  *(or `arvind` · Order `#5`, `TimberNest Rocking Chair`, status: `pending`, ordered `2026-11-29`)*
+- **Prompt to enter:**
+  > `My order is still pending and hasn't shipped yet. I want a refund.`
+- **What happens:**
+  - Shree checks `get_order_details` and `get_refund_history`, searches policy via `search_knowledge_base`, and calls `escalate_to_manager`.
+  - The **Senior Support Manager** reviews the case summary and returns an authoritative 3-line decision (`Decision`, `Reason`, `Next step`), which Shree communicates empathetically to the customer.
+
+### 5. Multi-Tier Fraud Risk Escalation (Support → Manager → Risk Analyst)
+- **Account:** `fraud_test` · **Order:** `#15` (`TimberNest Teak Wood Wardrobe (3-Door)`, status: `delivered`, ordered `2026-11-09`)
+- **Prompt to enter:**
+  > `The wardrobe door hinge is loose and doesn't close properly. I want a full refund immediately.`
+- **What happens:**
+  1. Shree gathers order details (`#15`), refund history (`8` total claims, `5` denied, `2` approved, `1` pending), and escalates to the **Senior Support Manager**.
+  2. Seeing `3+` refund requests, the Manager invokes `access_fraud_risk` → triggering the **Fraud Risk Analyst**.
+  3. The Risk Analyst calls `get_customer_risk_profile`, sees `5` total orders, `8` total refund requests (`6` within the last 90 days), `5` denied refunds, and a `1.6` refund-to-order ratio, and returns a **`HIGH` risk verdict**.
+  4. The Manager issues a `DENY` / `ESCALATE_TO_RISK` decision, and the Staff Dashboard marks **Manager Involved: Yes** and **Risk Involved: Yes**.
+
+---
+
+## 📊 Included Data Reference
+
+Use this reference to know exactly what users, products, orders, tracking numbers, and refund records exist in the database.
+
+### User Accounts
+
+| ID | Username | Role | Name | Purpose in Demo |
+|---|---|---|---|---|
+| `1` | `admin` | Staff & Superuser | Admin | Staff dashboard (`/supports/dashboard/`) and Django Admin (`/admin/`) |
+| `2` | `arvind` | Customer | Arvind Rao | 5 orders (dispatched, delivered, cancelled, pending); 3 refund requests |
+| `3` | `meera` | Customer | Meera Iyer | 4 orders (dispatched, delivered, pending); 1 approved refund |
+| `4` | `vikram` | Customer | Vikram Nair | 2 orders (delivered, dispatched); 1 pending refund |
+| `5` | `fraud_test` | Customer | John Doe | 5 delivered orders & 8 refund requests (`1.6` refund-to-order ratio) for fraud detection |
+
+> **Note on passwords:** The login page displays `arvind` / `demo1234` as a UI hint. If you seed locally from `orders/fixtures/demo_data.json` + `orders/fixtures/fraud_test_data.json` or customize credentials in Django Admin, use the password configured for your environment.
+
+### Product Catalog (`orders.Product`)
+
+| ID | Product Name | Category | Price (₹) | In Stock |
+|---|---|---|---|---|
+| `1` | TimberNest Mango Wood Coffee Table | Coffee Table | 12,999.00 | Yes |
+| `2` | TimberNest Oak Study Desk with Drawer | Desk | 18,999.00 | Yes |
+| `3` | TimberNest Solid Sheesham Dining Table (6-Seater) | Dining | 45,999.00 | Yes |
+| `4` | TimberNest Sheesham Wood Bookshelf (5-Tier) | Storage | 15,999.00 | Yes |
+| `5` | TimberNest Solid Wood Bed Frame (Queen) | Bedroom | 38,999.00 | Yes |
+| `6` | TimberNest Teak Wood Wardrobe (3-Door) | Bedroom | 52,999.00 | Yes |
+| `7` | TimberNest Rocking Chair | Seating | 9,999.00 | Yes |
+| `8` | TimberNest Wooden Bench with Storage | Seating | 11,999.00 | Yes |
+| `9` | TimberNest Wall-Mounted Wooden Shelf Set | Accessories | 3,499.00 | Yes |
+| `10` | TimberNest Wood Polish & Care Kit | Accessories | 899.00 | Yes |
+| `11` | Timbernest folding bed | bed | 57,000.00 | Yes |
+
+### Orders (`orders.Order`)
+
+| Order ID | Customer | Product | Amount (₹) | Status | Carrier | Tracking Number | Order Date |
+|---|---|---|---|---|---|---|---|
+| `1` | `arvind` | TimberNest Solid Sheesham Dining Table (6-Seater) | 45,999.00 | `dispatched` | BlueDart | `BD99281733` | 2026-11-25 |
+| `2` | `arvind` | TimberNest Oak Study Desk with Drawer | 18,999.00 | `delivered` | Delhivery | `DL44729103` | 2026-10-10 |
+| `3` | `arvind` | TimberNest Wood Polish & Care Kit | 899.00 | `delivered` | Delhivery | `DL88103742` | 2026-09-17 |
+| `4` | `arvind` | TimberNest Wall-Mounted Wooden Shelf Set | 3,499.00 | `cancelled` | — | — | 2026-11-27 |
+| `5` | `arvind` | TimberNest Rocking Chair | 9,999.00 | `pending` | — | — | 2026-11-29 |
+| `6` | `meera` | TimberNest Teak Wood Wardrobe (3-Door) | 52,999.00 | `dispatched` | Ekart | `EK556612309` | 2026-11-26 |
+| `7` | `meera` | TimberNest Solid Wood Bed Frame (Queen) | 38,999.00 | `delivered` | BlueDart | `BD77412390` | 2026-09-30 |
+| `8` | `vikram` | TimberNest Mango Wood Coffee Table | 12,999.00 | `delivered` | Delhivery | `DL33219876` | 2026-10-14 |
+| `9` | `vikram` | TimberNest Wooden Bench with Storage | 11,999.00 | `dispatched` | BlueDart | `BD10293847` | 2026-11-24 |
+| `10` | `meera` | TimberNest Sheesham Wood Bookshelf (5-Tier) | 15,999.00 | `pending` | — | — | 2026-11-30 |
+| `11` | `fraud_test` | TimberNest Solid Sheesham Dining Table (6-Seater) | 45,999.00 | `delivered` | BlueDart | `BD11111111` | 2026-08-11 |
+| `12` | `fraud_test` | TimberNest Oak Study Desk with Drawer | 18,999.00 | `delivered` | Delhivery | `DL22222222` | 2026-09-06 |
+| `13` | `fraud_test` | TimberNest Solid Wood Bed Frame (Queen) | 38,999.00 | `delivered` | BlueDart | `BD33333333` | 2026-09-30 |
+| `14` | `fraud_test` | TimberNest Sheesham Wood Bookshelf (5-Tier) | 15,999.00 | `delivered` | Ekart | `EK44444444` | 2026-10-19 |
+| `15` | `fraud_test` | TimberNest Teak Wood Wardrobe (3-Door) | 52,999.00 | `delivered` | BlueDart | `BD55555555` | 2026-11-09 |
+| `16` | `meera` | Timbernest folding bed | 57,000.00 | `dispatched` | Ekart | — | 2026-10-16 |
+
+### Refund Requests (`orders.RefundRequest`)
+
+| ID | Customer | Order ID | Status | Date | Reason |
+|---|---|---|---|---|---|
+| `1` | `arvind` | `#3` | `approved` | 2026-09-21 | Wood polish bottle arrived leaking and half empty. |
+| `2` | `arvind` | `#2` | `denied` | 2026-10-19 | Desk drawer doesn't slide smoothly, feels misaligned. |
+| `3` | `meera` | `#7` | `approved` | 2026-10-09 | Bed frame arrived with a visible crack on one of the side rails. |
+| `4` | `vikram` | `#8` | `pending` | 2026-10-24 | Coffee table wobbles even after tightening all the legs. |
+| `5` | `arvind` | `#1` | `pending` | 2026-11-29 | Dining table dispatched 6 days ago but not delivered yet. Want refund. |
+| `6` | `fraud_test` | `#11` | `approved` | 2026-08-13 | Table leg cracked after 2 days. |
+| `7` | `fraud_test` | `#11` | `denied` | 2026-08-21 | Wrong finish delivered. |
+| `8` | `fraud_test` | `#12` | `denied` | 2026-09-09 | Desk drawer does not slide smoothly. |
+| `9` | `fraud_test` | `#12` | `denied` | 2026-09-16 | Product not as described. |
+| `10` | `fraud_test` | `#13` | `approved` | 2026-10-04 | Bed frame has a crack on the side rail. |
+| `11` | `fraud_test` | `#14` | `denied` | 2026-10-24 | Received damaged product. |
+| `12` | `fraud_test` | `#15` | `pending` | 2026-11-11 | Wardrobe door hinge is loose and the door does not close. |
+| `13` | `fraud_test` | `#13` | `denied` | 2026-10-09 | Want to return - changed my mind. |
+
+### Mock Courier Tracking Data (`supports/tracking_data.py`)
+
+When `check_delivery_status(tracking_number, carrier)` runs, it looks up `DELIVERY_DATA`:
+
+| Tracking Number | Status | Last Location | Last Update | Estimated Delivery | Delay Reason |
+|---|---|---|---|---|---|
+| `BD99281733` | In Transit | Bangalore Sorting Hub | 2 days ago | Tomorrow | High volume at sorting facility |
+| `DL44729103` | Delivered | Delivered to door | On time | Delivered | — |
+| `DL88103742` | Delivered | Bangalore | Delivered 3 months ago | Delivered | — |
+| `EK556612309` | In Transit | Mumbai Distribution Center | 1 day ago | 2 days | Oversized item — wardrobe requires special handling vehicle |
+| `BD77412390` | Delivered | Bandra Delivery Hub | On time | Delivered | — |
+| `DL33219876` | Delivered | Chennai Delivery Hub | On time | Delivered | — |
+| `BD10293847` | In Transit | Chennai Hub | 3 hours ago | Today | — |
+| *(Any other tracking #)* | Unknown | Tracking info unavailable | N/A | Contact carrier directly | No update for carrier |
+
+### Policy Knowledge Base (`supports/documents/`)
+
+1. **`refund_policy.pdf`:**
+   - **30 days** from delivery to request a standard refund (unused item in original packaging → full refund).
+   - **90 days** from delivery for damaged or defective items (report transit damage within **48 hours** with photos/video).
+   - **7 to 10 business days** to process approved refunds back to the original payment method.
+   - **Delivery & assembly charges are non-refundable**; sale items are exchange-only; custom/special orders are non-refundable.
+2. **`warranty_policy.pdf`:**
+   - **1-year** comprehensive warranty on all furniture; **5-year** structural frame warranty (beds, sofas, wardrobes, tables, chairs).
+   - Covers structural frame cracks/breaks, faulty hinges/drawer slides/locks/handles, manufacturing wood defects (warping/splitting), and upholstery stitching failure.
+   - Excludes customer-caused physical damage, improper assembly, and moisture/sunlight/heat neglect; technician visit within 48 hours and resolution within 7 working days.
+3. **`product_faq.pdf`:**
+   - Furniture categories, wood types (solid sheesham, teak, mango, and engineered MDF/plywood), room sizing, weight limits (beds 300 kg, sofas 250 kg, dining chairs 120 kg/seat), delivery timelines (5–10 business days ready-stock; 3–6 weeks custom), assembly, and care.
 
 ---
 
 ## 🤖 Multi-Agent Architecture
 
-The system uses a 3-tier hierarchical agent network:
+The system uses a 3-tier hierarchical agent pipeline. By default, [`supports/views.py`](supports/views.py) runs the **LangChain / LangGraph** implementation (`run_support_agent_langchain` in `supports/langchain_agents.py`), while a native **Google GenAI SDK** loop (`run_support_agent` in `supports/agents.py`) is also included in the codebase.
 
-```
+```text
                   ┌──────────────────────────────┐
                   │       Customer (User)        │
                   └──────────────┬───────────────┘
-                                 │ Chat Message
+                                 │ POST /supports/chat/<order_id>/
                                  ▼
                ┌────────────────────────────────────┐
                │    Tier 1: Shree (Support Agent)   │
-               │  - Direct order & tracking lookup  │
-               │  - Company document RAG search     │
+               │  - Order & tracking lookups        │
+               │  - ChromaDB policy RAG search      │
                └──────────────┬─────────────────────┘
                               │
                Customer asks for refund / compensation
@@ -93,43 +234,65 @@ The system uses a 3-tier hierarchical agent network:
                               ▼
                ┌────────────────────────────────────┐
                │ Tier 2: Senior Support Manager     │
-               │  - Validates delivery vs policies  │
-               │  - Checks refund history           │
+               │  - Reviews case & refund history   │
+               │  - APPROVE / DENY / ESCALATE       │
                └──────────────┬─────────────────────┘
                               │
-                 Suspicious claim / 3+ refunds
+                 3+ refund requests / suspicious
                               │
                               ▼
                ┌────────────────────────────────────┐
                │ Tier 3: Fraud Risk Analyst         │
-               │  - Calculates risk profiles        │
-               │  - Assesses refund-to-order ratio  │
+               │  - Computes 90-day & lifetime stats│
                │  - Returns LOW / MEDIUM / HIGH     │
                └────────────────────────────────────┘
 ```
 
-### Detailed Agent Roles
+1. **Tier 1 — Shree (Support Agent):** Replies in short, plain-text, empathetic lines (no raw markdown symbols), fetches facts with tools before answering, and never approves/denies refunds on its own.
+2. **Tier 2 — Senior Support Manager:** Receives a structured case summary and returns a 3-line decision (`Decision`, `Reason`, `Next step`). Escalates to the Fraud Risk Analyst when the customer has 3+ refund requests or suspicious patterns.
+3. **Tier 3 — Fraud Risk Analyst:** Computes total orders, total refunds, 90-day recent refund velocity, approved/denied/pending counts, and refund-to-order ratio, returning a `LOW`, `MEDIUM`, or `HIGH` verdict.
 
-1. **Frontline Agent — Shree (`SUPPORT_SYSTEM_PROMPT`)**
-   - **Tone:** Friendly, empathetic, concise, plain-text format (no raw markdown symbols like `**`).
-   - **Available Tools:**
-     - `get_order_details`: Accesses order info, delivery dates, carrier info.
-     - `get_refund_history`: Checks user's past refund history.
-     - `check_delivery_status`: Obtains real-time logistics tracking updates.
-     - `search_knowledge_base`: Retrieves official company policies and FAQs.
-     - `escalate_to_manager`: Hands off refund requests to the Senior Manager.
+---
 
-2. **Senior Support Manager (`MANAGER_SYSTEM_PROMPT`)**
-   - **Objective:** Final verdict on refund claims (`APPROVE`, `DENY`, or `ESCALATE_TO_RISK`).
-   - **Decision Rules:** Reviews facts objectively; if customer has 3+ refunds or shows suspicious activity, escalates to Risk Analyst.
-   - **Available Tools:**
-     - `get_refund_history`
-     - `access_fraud_risk`
+## 🛠️ Tools & Knowledge Base (ChromaDB RAG)
 
-3. **Fraud Risk Analyst (`RISK_SYSTEM_PROMPT`)**
-   - **Objective:** Evaluates customer fraud probability.
-   - **Metrics Analyzed:** Total lifetime orders, refund count in past 90 days, approved vs denied ratio, refund-to-order ratio.
-   - **Output:** Structured report: Risk Level (`LOW` / `MEDIUM` / `HIGH`), Key Signals, and Recommendations.
+### Agent Tools (`supports/tools.py` & `supports/langchain_tools.py`)
+
+| Tool | Purpose | Backing Source |
+|---|---|---|
+| `get_order_details(order_id)` | Fetches product, amount, status, carrier, tracking #, delivery address, order date, and `days_since_order` | `orders.Order` |
+| `get_refund_history(order_id, user_id)` | Returns total refund request count and full history for an order or customer | `orders.RefundRequest` |
+| `check_delivery_status(tracking_number, carrier)` | Returns courier status, last location, update time, ETA, and delay reason | `supports/tracking_data.py` |
+| `get_customer_risk_profile(user_id)` | Aggregates lifetime orders/refunds, 90-day velocity, denied/approved/pending counts, and ratio | `orders.Order` & `orders.RefundRequest` |
+| `search_knowledge_base(query)` | Queries ChromaDB collection `timbernest_docs` (`n_results=3`) | `chroma_db/` |
+| `escalate_to_manager(case_summary)` | Invokes Tier 2 Senior Support Manager | `run_manager_agent_langchain` |
+| `access_fraud_risk(user_id)` | Invokes Tier 3 Fraud Risk Analyst | `run_risk_agent_langchain` |
+
+### Re-indexing the Vector Knowledge Base (`supports/rag.py`)
+PDF files in `supports/documents/` are extracted via `pypdf.PdfReader`, split into 500-character word-boundary chunks (`chunk_text`), and upserted into `chroma_db/` (`timbernest_docs` collection) with:
+
+```bash
+python manage.py loaddocuments
+```
+
+---
+
+## ⚡ Real-Time Streaming & Admin Dashboard (SSE)
+
+```text
+[ Customer Chat Widget ]                  [ Staff Admin Dashboard ]
+       │                                             │
+       │ POST /supports/chat/<order_id>/             │ GET /supports/dashboard/stream/<id>/
+       ▼                                             ▼
+  Agents run tool calls ──► publish(event) ──► StreamingHttpResponse (text/event-stream)
+                                                     │
+                                                     ▼
+                                          Live Transcript & Activity Feed
+```
+
+- **Thread-Safe Pub/Sub (`supports/event_queue.py`):** Uses a `threading.Lock`-protected `subscribers` map of `queue.Queue` instances per `conversation_id`.
+- **Proxy-Safe SSE (`supports/views.py`):** `conversation_stream` flushes `: connected\n\n` immediately, emits `: ping\n\n` every 15 seconds while idle, and sets `Cache-Control: no-cache` and `X-Accel-Buffering: no`.
+- **Event Types Streamed:** `user_message`, `tool_call`, `tool_result`, `manager`, `risk`, `final`, `done`.
 
 ---
 
@@ -137,466 +300,60 @@ The system uses a 3-tier hierarchical agent network:
 
 ```text
 ai_wooden_main/
-│
-├── ai_wooden_main/               # Django Project Configuration
-│   ├── __init__.py
-│   ├── asgi.py
-│   ├── settings.py              # Environment variables, database, installed apps
-│   ├── urls.py                  # Global routing with root redirect to /orders/
-│   └── wsgi.py
-│
-├── chroma_db/                    # ChromaDB Persistent Vector Database Storage
-│   └── chroma.sqlite3
-│
-├── orders/                       # E-Commerce Core Application
+├── ai_wooden_main/
+│   ├── settings.py               # Environment config, SQLite, WhiteNoise, CSRF_TRUSTED_ORIGINS
+│   ├── urls.py                   # Root redirect (/ -> /orders/), /admin/, /login/, /logout/
+│   ├── wsgi.py & asgi.py
+├── orders/
 │   ├── fixtures/
-│   │   ├── demo_data.json       # Initial seed products, orders, refunds
-│   │   └── fraud_test_data.json # Edge-case accounts with suspicious histories
-│   ├── models.py                # Product, Order, RefundRequest models
-│   ├── urls.py                  # /orders/ and /orders/<id>/
-│   └── views.py                 # Customer order list & detail views
-│
-├── supports/                     # AI Multi-Agent & Operations Application
-│   ├── documents/               # Official PDF Knowledge Base
-│   │   ├── product_faq.pdf      # Assembly, care, material specs
-│   │   ├── refund_policy.pdf    # Return window, non-refundable charges
-│   │   └── warranty_policy.pdf  # 5-year structural warranty terms
-│   ├── management/
-│   │   └── commands/
-│   │       └── loaddocuments.py # Django command: 'python manage.py loaddocuments'
-│   ├── models.py                # Conversation, Message, AgentLog
-│   ├── agents.py                # Gemini SDK agent orchestration & execution loops
-│   ├── tools.py                 # Concrete tool logic & database query bridges
-│   ├── tracking_data.py         # Mock courier shipment status dictionary
-│   ├── rag.py                   # PyPDF loader, text chunker, ChromaDB vector store
-│   ├── event_queue.py           # Thread-safe in-memory pub-sub event queue
-│   ├── langchain_agents.py      # LangChain & LangGraph alternative agent pipeline
-│   ├── langchain_tools.py       # LangChain @tool declarations
-│   ├── tests.py                 # Test suite covering agents and schema integrity
-│   ├── urls.py                  # /supports/chat/<id>/, /supports/dashboard/...
-│   └── views.py                 # Customer chat API & real-time SSE stream views
-│
-├── static/ & staticfiles/        # Admin styles and dashboard CSS
-│   └── css/support_dashboard_admin.css
-│
-├── templates/                    # HTML UI Templates
-│   ├── login.html               # Staff & customer login interface
-│   ├── orders_list.html         # Customer order history
-│   ├── order_detail.html        # Order status & customer AI chat widget
+│   │   ├── demo_data.json        # Base users, products, orders, refunds
+│   │   └── fraud_test_data.json  # Fraud test user, orders, and refund history
+│   ├── models.py                 # Product, Order, RefundRequest
+│   ├── urls.py                   # /orders/, /orders/<id>/
+│   └── views.py                  # orders_list, order_detail
+├── supports/
+│   ├── documents/                # refund_policy.pdf, warranty_policy.pdf, product_faq.pdf
+│   ├── management/commands/
+│   │   └── loaddocuments.py      # python manage.py loaddocuments
+│   ├── agents.py                 # System prompts & native Google GenAI agent loop
+│   ├── langchain_agents.py       # Active LangChain/LangGraph 3-tier agent pipeline
+│   ├── langchain_tools.py        # @tool wrappers
+│   ├── tools.py                  # Database & RAG tool functions
+│   ├── tracking_data.py          # Mock courier tracking lookup table
+│   ├── rag.py                    # PyPDF + ChromaDB ingestion & semantic search
+│   ├── event_queue.py            # Thread-safe in-memory SSE pub/sub queue
+│   ├── models.py                 # Conversation, Message, AgentLog
+│   ├── tests.py                  # Unit tests for agents & tool schemas
+│   ├── urls.py                   # /supports/chat/<id>/, /supports/dashboard/...
+│   └── views.py                  # chat, dashboard, conversation_detail, conversation_stream
+├── templates/
+│   ├── login.html
+│   ├── orders_list.html
+│   ├── order_detail.html
 │   └── supports/
-│       ├── dashboard_base.html  # Admin navigation shell
-│       ├── dashboard.html       # Support conversations monitor
-│       └── conversation_details.html # Live dual-pane SSE transcript & activity feed
-│
-├── requirements.txt              # Pinned Python dependencies
-├── manage.py                     # Django management script
-├── Procfile                      # Deployment configuration for production WSGI
-└── README.md                     # Project documentation
+│       ├── dashboard_base.html
+│       ├── dashboard.html
+│       └── conversation_details.html
+├── static/ & staticfiles/
+├── chroma_db/                    # Persisted ChromaDB vector store
+├── data.json                     # Full database dump fixture
+├── db.sqlite3                    # Pre-seeded SQLite database
+├── Procfile                      # Railway Gunicorn gthread command for SSE support
+├── requirements.txt
+└── manage.py
 ```
 
 ---
 
 ## 🗄️ Data Models & Database Schema
-
-```
-┌──────────────────┐            ┌──────────────────┐
-│   auth.User      │ 1        * │      Order       │
-│                  ├───────────►│                  │
-└────────┬─────────┘            └────────┬─────────┘
-         │                               │
-         │ 1                             │ 1
-         │                               │
-         ▼ *                             ▼ *
-┌──────────────────┐            ┌──────────────────┐
-│   Conversation   │            │  RefundRequest   │
-│  - manager_involve            │  - status        │
-│  - risk_assessed │            │  - reason        │
-└────────┬─────────┘            └──────────────────┘
-         │
-         ├───► 1:* Message  (role, content, timestamp)
-         │
-         └───► 1:* AgentLog (event_type, message, timestamp)
-```
-
-### Models Summary:
-- **`Order`:** Connected to customer `User` and `Product`. Tracks price, status (`pending`, `dispatched`, `delivered`, `cancelled`), courier (`carrier`), tracking number, and delivery address.
-- **`RefundRequest`:** Submissions referencing an order, including problem description and claim status (`pending`, `approved`, `denied`).
-- **`Conversation`:** Single conversation per user-order pairing. Exposes dynamic properties:
-  - `manager_involve`: Returns `True` if any `event_type="manager"` log exists.
-  - `risk_assessed`: Returns `True` if any `event_type="risk"` log exists.
-- **`AgentLog`:** Granular observability log capturing every step taken by AI agents:
-  - `support`: Frontline thoughts or communications.
-  - `tool_call`: Name and arguments passed to tools.
-  - `tool_result`: Output returned by Python tools.
-  - `manager`: Review notes, tool calls, and decisions by Manager Agent.
-  - `risk`: Risk assessment starts, profile evaluations, and risk verdicts.
-  - `final`: Final response sent to customer.
-
----
-
-## 🛠️ Tools & Integrations
-
-The agents have access to a suite of deterministic, sandboxed tools in `supports/tools.py`:
-
-| Tool Function | Description | Source / Backing |
-|---|---|---|
-| `get_order_details(order_id)` | Fetches ordered item, delivery address, carrier, tracking ID, amount, and elapsed days since purchase. | SQLite `Order` table |
-| `get_refund_history(order_id, user_id)` | Returns complete previous refund claims and statuses for this customer. | SQLite `RefundRequest` table |
-| `check_delivery_status(tracking_number, carrier)` | Returns shipment whereabouts, delay reasons, and delivery estimates. | `supports/tracking_data.py` |
-| `get_customer_risk_profile(user_id)` | Computes refund-to-order ratio, recent 90-day claims, and denied refunds count. | Database aggregation |
-| `search_knowledge_base(query)` | Executes semantic vector similarity search against company policies. | ChromaDB vector collection |
-| `escalate_to_manager(case_summary)` | Triggers the Senior Manager agent with a case brief. | `run_manager_agent` pipeline |
-| `access_fraud_risk(user_id)` | Triggers the Fraud Risk agent for detailed evaluation. | `run_risk_agent` pipeline |
-
----
-
-## 📚 Knowledge Base & Vector RAG (ChromaDB)
-
-Company policies are stored as PDF documents in `supports/documents/`:
-1. `refund_policy.pdf`: Standard 30-day window, 90-day damaged goods policy, non-refundable assembly fees.
-2. `warranty_policy.pdf`: 5-year solid wood structural warranty, coverage criteria, warranty void conditions (e.g. unauthorized assembly).
-3. `product_faq.pdf`: Wood care, cleaning instructions, assembly recommendations.
-
-### Ingestion Pipeline (`supports/rag.py`)
-- **Extraction:** Reads text page-by-page using `pypdf.PdfReader`.
-- **Chunking (`chunk_text`):** Splits raw text into ~500-character semantic chunks while preserving word boundaries.
-- **Vector Storage:** Stores chunks into local collection `timbernest_docs` using `collection.upsert(...)`.
-- **Management Command:** Can be triggered anytime via:
-  ```bash
-  python manage.py loaddocuments
-  ```
-
----
-
-## ⚡ Real-Time Streaming & Admin Dashboard (SSE)
-
-TimberNest provides customer support supervisors with a live control room:
-
-```
-[ Customer Chat Widget ]                  [ Staff Admin Dashboard ]
-       │                                             │
-       │ POST /supports/chat/<order_id>/             │ GET /supports/dashboard/stream/<id>/
-       ▼                                             ▼
-  Agents run tool calls ──► publish(event) ──► Server-Sent Events (SSE)
-                                                     │
-                                                     ▼
-                                          Live Activity Feed Updates
-                                          - "Calling tool check_delivery_status"
-                                          - "Ekart returned: In Transit"
-                                          - "Manager reviewing case..."
-                                          - "Risk verdict: HIGH"
-```
-
-- **Publisher-Subscriber Architecture (`supports/event_queue.py`):**
-  - Thread-safe queues per conversation ID.
-  - Broadcasts events: `user_message`, `tool_call`, `tool_result`, `manager`, `risk`, `final`, `done`.
-- **Admin Interface (`templates/supports/conversation_details.html`):**
-  - **Left Pane:** Real-time customer/agent chat transcript.
-  - **Right Pane:** Live agent activity logs with color-coded badges and animated state spinners.
-
----
-
-## 💻 Setup & Installation Guide
-
-### Prerequisites
-- Python 3.11+
-- Virtual Environment tool (`venv` or `virtualenv`)
-- Google Gemini API Key ([Google AI Studio](https://aistudio.google.com/))
-
-### 1. Clone & Navigate
-```bash
-git clone <repository_url>
-cd ai_wooden_main
-```
-
-### 2. Create and Activate Virtual Environment
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-### 3. Install Dependencies
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure Environment Variables
-Create a `.env` file in the project root:
-```env
-SECRET_KEY=your-django-secret-key-here
-DEBUG=True
-ALLOWED_HOSTS=127.0.0.1,localhost
-
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
-```
-
-### 5. Run Database Migrations
-```bash
-python manage.py migrate
-```
-
-### 6. Load Seed Data & Knowledge Base
-```bash
-# Load sample products, orders, and demo refund requests
-python manage.py loaddata orders/fixtures/demo_data.json
-python manage.py loaddata orders/fixtures/fraud_test_data.json
-
-# Index company policy PDFs into ChromaDB
-python manage.py loaddocuments
-```
-
-### 7. Create Superuser (Admin Access)
-```bash
-python manage.py createsuperuser
-```
-
-### 8. Start the Development Server
-```bash
-python manage.py runserver
-```
-
-Open your browser:
-- **Customer Portal:** `http://localhost:8000/orders/`
-- **Staff Live Dashboard:** `http://localhost:8000/supports/dashboard/`
-- **Django Admin:** `http://localhost:8000/admin/`
-
----
-
-## 🧪 Running Tests
-
-The test suite validates agent behavior, schema integrity, and risk escalation logic:
-
-```bash
-python manage.py test supports
-```
-
-Tests verify:
-- Safe fallback execution when tools are requested.
-- Autonomous manager escalation to fraud analyst when suspicious patterns emerge.
-- Validation that all tool parameter declarations match declared JSON properties.
-- Prevention of duplicate risk evaluation executions.
-
----
-
-## 🔒 Security & Best Practices
-
-- **Role Separation:** Customer chat endpoints require `@login_required` while admin monitoring dashboards strictly enforce `@staff_member_required`.
-- **System Prompt Guardrails:** System prompts prevent the AI from guessing tracking details, hallucinating orders, or approving refunds outside of manager authorization.
-- **Fail-Safe Execution:** Tool invocations are wrapped in exception handlers that return polite explanations to the model rather than breaking the conversation loop.
-- **Data Privacy:** Sensitive database credentials and AI API tokens are managed outside the repository using `python-decouple`.
-
----
-
-## 📄 License
-This project is proprietary and developed for TimberNest Handcrafted Wooden Furniture. All rights reserved.
-
-A production-grade, multi-agent artificial intelligence customer support platform built for **TimberNest**, a handcrafted wooden furniture brand. The system integrates **Django**, **Google Gemini GenAI**, **LangChain / LangGraph**, **ChromaDB Vector RAG**, and **Real-Time Server-Sent Events (SSE)** to deliver autonomous, hierarchical, and auditable customer support.
-
----
-
-## 📌 Table of Contents
-
-1. [Project Overview](#-project-overview)
-2. [What is Inside This Project](#-what-is-inside-this-project)
-3. [Key Topics & Concepts Covered](#-key-topics--concepts-covered)
-4. [Multi-Agent Architecture](#-multi-agent-architecture)
-5. [Directory & File Structure](#-directory--file-structure)
-6. [Data Models & Database Schema](#-data-models--database-schema)
-7. [Tools & Integrations](#-tools--integrations)
-8. [Knowledge Base & Vector RAG (ChromaDB)](#-knowledge-base--vector-rag-chromadb)
-9. [Real-Time Streaming & Admin Dashboard (SSE)](#-real-time-streaming--admin-dashboard-sse)
-10. [Setup & Installation Guide](#-setup--installation-guide)
-11. [Running Tests](#-running-tests)
-12. [Environment Configuration](#-environment-configuration)
-
----
-
-## 🚀 Project Overview
-
-**TimberNest AI Wooden Support** is an intelligent customer service system engineered to handle complex e-commerce post-purchase operations such as:
-- Order tracking and shipment status inquiries with mock logistics data.
-- Policy-driven questions (warranty, returns, assembly, product FAQs) powered by semantic document retrieval (RAG).
-- Multi-tier refund negotiation with human-like empathy and hard policy enforcement.
-- Autonomous hierarchical escalation from customer-facing agents to managerial decision agents and fraud risk analysts.
-- Real-time audit trails streaming live agent thoughts, tool invocations, and decisions to staff administrators via Server-Sent Events (SSE).
-
----
-
-## 📦 What is Inside This Project
-
-The project is structured into two core Django applications alongside LLM and Vector database pipelines:
-
-### 1. `orders` App (Core E-Commerce Domain)
-- **Product Catalog:** Model for wooden furniture (`Product`), tracking inventory status, pricing, categories, and descriptions.
-- **Order Management:** Lifecycle tracking (`Order`) including carrier names, tracking numbers, shipping addresses, and status (`pending`, `dispatched`, `delivered`, `cancelled`).
-- **Refund Management:** Customer refund submissions (`RefundRequest`) evaluated against return policies.
-- **Customer Views & UI:** Order overview and interactive chat window where customers converse with AI agent **Shree**.
-
-### 2. `supports` App (AI Agents, Orchestration & Real-time Dashboard)
-- **Frontline Support Agent ("Shree"):** Handles conversational support, queries order and logistics data, retrieves company policies, and drafts concise, empathetic replies without exposing internal mechanics.
-- **Senior Support Manager Agent:** Evaluates escalated refund requests using structured three-part decisions (`APPROVE`, `DENY`, `ESCALATE_TO_RISK`).
-- **Fraud Risk Analyst Agent:** In-depth customer behavior analysis calculating refund ratios, repeat claim patterns, and assigning risk verdicts (`LOW`, `MEDIUM`, `HIGH`).
-- **Dual Agent Engine Implementations:**
-  - **Native Google GenAI SDK (`supports/agents.py`):** Low-level multi-turn loop, strict function schema declarations, tool result parsing, and error-tolerant fallback execution.
-  - **LangChain & LangGraph (`supports/langchain_agents.py`, `supports/langchain_tools.py`):** Modern agentic implementation using `@tool` decorators, `ChatGoogleGenerativeAI`, and `InMemorySaver` checkpointers.
-- **RAG & Knowledge Base (`supports/rag.py`):** Ingestion pipeline extracting PDF policies, text chunking, and embedding generation via ChromaDB vector database.
-- **Event-Driven Streaming (`supports/event_queue.py`):** Thread-safe publisher-subscriber queue delivering live agent activity to admin frontends.
-- **Staff Operations Dashboard:** Real-time visibility into all customer chats, displaying manager involvement and fraud risk indicators with real-time SSE updates.
-
----
-
-## 🧠 Key Topics & Concepts Covered
-
-This codebase serves as an enterprise reference implementation covering modern AI and full-stack software engineering disciplines:
-
-| Domain | Topics & Applied Concepts |
-|---|---|
-| **Multi-Agent Systems** | Hierarchical delegation, inter-agent tool calls, autonomous manager escalations, fraud investigator subagents, and authoritative decision handoffs. |
-| **Retrieval-Augmented Generation (RAG)** | PDF document ingestion (`pypdf`), text chunking strategies, local vector embeddings, ChromaDB persistent vector storage, and similarity search queries. |
-| **Tool / Function Calling** | JSON Schema function declarations, structured schema validation, dynamic argument injection, and error encapsulation. |
-| **Real-Time Streaming** | Server-Sent Events (SSE), HTTP `text/event-stream`, thread-safe pub/sub queues (`queue.Queue`), and frontend DOM stream consumption. |
-| **Audit Logging & Observability** | Persistent event-driven execution logs (`AgentLog`), tracking every internal step: `tool_call`, `tool_result`, `manager`, `risk`, and `final`. |
-| **Fraud Risk Detection** | Order-to-refund ratio calculation, 90-day velocity metrics, past denial tracking, and behavioral pattern evaluation. |
-| **Django Enterprise Architecture** | Model properties, custom management commands (`loaddocuments`), fixtures, session authentication, and decorator-based role security (`@staff_member_required`, `@login_required`). |
-| **Prompt Engineering** | Role grounding, personality constraints, line-length constraints, plain-text sanitization, and structured few-line response formats. |
-
----
-
-## 🤖 Multi-Agent Architecture
-
-The system uses a 3-tier hierarchical agent network:
-
-```
-                  ┌──────────────────────────────┐
-                  │       Customer (User)        │
-                  └──────────────┬───────────────┘
-                                 │ Chat Message
-                                 ▼
-               ┌────────────────────────────────────┐
-               │    Tier 1: Shree (Support Agent)   │
-               │  - Direct order & tracking lookup  │
-               │  - Company document RAG search     │
-               └──────────────┬─────────────────────┘
-                              │
-               Customer asks for refund / compensation
-                              │
-                              ▼
-               ┌────────────────────────────────────┐
-               │ Tier 2: Senior Support Manager     │
-               │  - Validates delivery vs policies  │
-               │  - Checks refund history           │
-               └──────────────┬─────────────────────┘
-                              │
-                 Suspicious claim / 3+ refunds
-                              │
-                              ▼
-               ┌────────────────────────────────────┐
-               │ Tier 3: Fraud Risk Analyst         │
-               │  - Calculates risk profiles        │
-               │  - Assesses refund-to-order ratio  │
-               │  - Returns LOW / MEDIUM / HIGH     │
-               └────────────────────────────────────┘
-```
-
-### Detailed Agent Roles
-
-1. **Frontline Agent — Shree (`SUPPORT_SYSTEM_PROMPT`)**
-   - **Tone:** Friendly, empathetic, concise, plain-text format (no raw markdown symbols like `**`).
-   - **Available Tools:**
-     - `get_order_details`: Accesses order info, delivery dates, carrier info.
-     - `get_refund_history`: Checks user's past refund history.
-     - `check_delivery_status`: Obtains real-time logistics tracking updates.
-     - `search_knowledge_base`: Retrieves official company policies and FAQs.
-     - `escalate_to_manager`: Hands off refund requests to the Senior Manager.
-
-2. **Senior Support Manager (`MANAGER_SYSTEM_PROMPT`)**
-   - **Objective:** Final verdict on refund claims (`APPROVE`, `DENY`, or `ESCALATE_TO_RISK`).
-   - **Decision Rules:** Reviews facts objectively; if customer has 3+ refunds or shows suspicious activity, escalates to Risk Analyst.
-   - **Available Tools:**
-     - `get_refund_history`
-     - `access_fraud_risk`
-
-3. **Fraud Risk Analyst (`RISK_SYSTEM_PROMPT`)**
-   - **Objective:** Evaluates customer fraud probability.
-   - **Metrics Analyzed:** Total lifetime orders, refund count in past 90 days, approved vs denied ratio, refund-to-order ratio.
-   - **Output:** Structured report: Risk Level (`LOW` / `MEDIUM` / `HIGH`), Key Signals, and Recommendations.
-
----
-
-## 📁 Directory & File Structure
 
 ```text
-ai_wooden_main/
-│
-├── ai_wooden_main/               # Django Project Configuration
-│   ├── __init__.py
-│   ├── asgi.py
-│   ├── settings.py              # Environment variables, database, installed apps
-│   ├── urls.py                  # Global routing with root redirect to /orders/
-│   └── wsgi.py
-│
-├── chroma_db/                    # ChromaDB Persistent Vector Database Storage
-│   └── chroma.sqlite3
-│
-├── orders/                       # E-Commerce Core Application
-│   ├── fixtures/
-│   │   ├── demo_data.json       # Initial seed products, orders, refunds
-│   │   └── fraud_test_data.json # Edge-case accounts with suspicious histories
-│   ├── models.py                # Product, Order, RefundRequest models
-│   ├── urls.py                  # /orders/ and /orders/<id>/
-│   └── views.py                 # Customer order list & detail views
-│
-├── supports/                     # AI Multi-Agent & Operations Application
-│   ├── documents/               # Official PDF Knowledge Base
-│   │   ├── product_faq.pdf      # Assembly, care, material specs
-│   │   ├── refund_policy.pdf    # Return window, non-refundable charges
-│   │   └── warranty_policy.pdf  # 5-year structural warranty terms
-│   ├── management/
-│   │   └── commands/
-│   │       └── loaddocuments.py # Django command: 'python manage.py loaddocuments'
-│   ├── models.py                # Conversation, Message, AgentLog
-│   ├── agents.py                # Gemini SDK agent orchestration & execution loops
-│   ├── tools.py                 # Concrete tool logic & database query bridges
-│   ├── tracking_data.py         # Mock courier shipment status dictionary
-│   ├── rag.py                   # PyPDF loader, text chunker, ChromaDB vector store
-│   ├── event_queue.py           # Thread-safe in-memory pub-sub event queue
-│   ├── langchain_agents.py      # LangChain & LangGraph alternative agent pipeline
-│   ├── langchain_tools.py       # LangChain @tool declarations
-│   ├── tests.py                 # Test suite covering agents and schema integrity
-│   ├── urls.py                  # /supports/chat/<id>/, /supports/dashboard/...
-│   └── views.py                 # Customer chat API & real-time SSE stream views
-│
-├── static/ & staticfiles/        # Admin styles and dashboard CSS
-│   └── css/support_dashboard_admin.css
-│
-├── templates/                    # HTML UI Templates
-│   ├── login.html               # Staff & customer login interface
-│   ├── orders_list.html         # Customer order history
-│   ├── order_detail.html        # Order status & customer AI chat widget
-│   └── supports/
-│       ├── dashboard_base.html  # Admin navigation shell
-│       ├── dashboard.html       # Support conversations monitor
-│       └── conversation_details.html # Live dual-pane SSE transcript & activity feed
-│
-├── requirements.txt              # Pinned Python dependencies
-├── manage.py                     # Django management script
-├── Procfile                      # Deployment configuration for production WSGI
-└── README.md                     # Project documentation
-```
-
----
-
-## 🗄️ Data Models & Database Schema
-
-```
 ┌──────────────────┐            ┌──────────────────┐
 │   auth.User      │ 1        * │      Order       │
 │                  ├───────────►│                  │
 └────────┬─────────┘            └────────┬─────────┘
          │                               │
          │ 1                             │ 1
-         │                               │
          ▼ *                             ▼ *
 ┌──────────────────┐            ┌──────────────────┐
 │   Conversation   │            │  RefundRequest   │
@@ -604,181 +361,91 @@ ai_wooden_main/
 │  - risk_assessed │            │  - reason        │
 └────────┬─────────┘            └──────────────────┘
          │
-         ├───► 1:* Message  (role, content, timestamp)
-         │
-         └───► 1:* AgentLog (event_type, message, timestamp)
+         ├───► 1:* Message  (role, content, created_at)
+         └───► 1:* AgentLog (event_type, message, created_at)
 ```
 
-### Models Summary:
-- **`Order`:** Connected to customer `User` and `Product`. Tracks price, status (`pending`, `dispatched`, `delivered`, `cancelled`), courier (`carrier`), tracking number, and delivery address.
-- **`RefundRequest`:** Submissions referencing an order, including problem description and claim status (`pending`, `approved`, `denied`).
-- **`Conversation`:** Single conversation per user-order pairing. Exposes dynamic properties:
-  - `manager_involve`: Returns `True` if any `event_type="manager"` log exists.
-  - `risk_assessed`: Returns `True` if any `event_type="risk"` log exists.
-- **`AgentLog`:** Granular observability log capturing every step taken by AI agents:
-  - `support`: Frontline thoughts or communications.
-  - `tool_call`: Name and arguments passed to tools.
-  - `tool_result`: Output returned by Python tools.
-  - `manager`: Review notes, tool calls, and decisions by Manager Agent.
-  - `risk`: Risk assessment starts, profile evaluations, and risk verdicts.
-  - `final`: Final response sent to customer.
-
 ---
 
-## 🛠️ Tools & Integrations
+## 💻 Local Setup & Installation
 
-The agents have access to a suite of deterministic, sandboxed tools in `supports/tools.py`:
-
-| Tool Function | Description | Source / Backing |
-|---|---|---|
-| `get_order_details(order_id)` | Fetches ordered item, delivery address, carrier, tracking ID, amount, and elapsed days since purchase. | SQLite `Order` table |
-| `get_refund_history(order_id, user_id)` | Returns complete previous refund claims and statuses for this customer. | SQLite `RefundRequest` table |
-| `check_delivery_status(tracking_number, carrier)` | Returns shipment whereabouts, delay reasons, and delivery estimates. | `supports/tracking_data.py` |
-| `get_customer_risk_profile(user_id)` | Computes refund-to-order ratio, recent 90-day claims, and denied refunds count. | Database aggregation |
-| `search_knowledge_base(query)` | Executes semantic vector similarity search against company policies. | ChromaDB vector collection |
-| `escalate_to_manager(case_summary)` | Triggers the Senior Manager agent with a case brief. | `run_manager_agent` pipeline |
-| `access_fraud_risk(user_id)` | Triggers the Fraud Risk agent for detailed evaluation. | `run_risk_agent` pipeline |
-
----
-
-## 📚 Knowledge Base & Vector RAG (ChromaDB)
-
-Company policies are stored as PDF documents in `supports/documents/`:
-1. `refund_policy.pdf`: Standard 30-day window, 90-day damaged goods policy, non-refundable assembly fees.
-2. `warranty_policy.pdf`: 5-year solid wood structural warranty, coverage criteria, warranty void conditions (e.g. unauthorized assembly).
-3. `product_faq.pdf`: Wood care, cleaning instructions, assembly recommendations.
-
-### Ingestion Pipeline (`supports/rag.py`)
-- **Extraction:** Reads text page-by-page using `pypdf.PdfReader`.
-- **Chunking (`chunk_text`):** Splits raw text into ~500-character semantic chunks while preserving word boundaries.
-- **Vector Storage:** Stores chunks into local collection `timbernest_docs` using `collection.upsert(...)`.
-- **Management Command:** Can be triggered anytime via:
-  ```bash
-  python manage.py loaddocuments
-  ```
-
----
-
-## ⚡ Real-Time Streaming & Admin Dashboard (SSE)
-
-TimberNest provides customer support supervisors with a live control room:
-
-```
-[ Customer Chat Widget ]                  [ Staff Admin Dashboard ]
-       │                                             │
-       │ POST /supports/chat/<order_id>/             │ GET /supports/dashboard/stream/<id>/
-       ▼                                             ▼
-  Agents run tool calls ──► publish(event) ──► Server-Sent Events (SSE)
-                                                     │
-                                                     ▼
-                                          Live Activity Feed Updates
-                                          - "Calling tool check_delivery_status"
-                                          - "Ekart returned: In Transit"
-                                          - "Manager reviewing case..."
-                                          - "Risk verdict: HIGH"
-```
-
-- **Publisher-Subscriber Architecture (`supports/event_queue.py`):**
-  - Thread-safe queues per conversation ID.
-  - Broadcasts events: `user_message`, `tool_call`, `tool_result`, `manager`, `risk`, `final`, `done`.
-- **Admin Interface (`templates/supports/conversation_details.html`):**
-  - **Left Pane:** Real-time customer/agent chat transcript.
-  - **Right Pane:** Live agent activity logs with color-coded badges and animated state spinners.
-
----
-
-## 💻 Setup & Installation Guide
-
-### Prerequisites
-- Python 3.11+
-- Virtual Environment tool (`venv` or `virtualenv`)
-- Google Gemini API Key ([Google AI Studio](https://aistudio.google.com/))
-
-### 1. Clone & Navigate
+### 1. Clone & Create Virtual Environment
 ```bash
 git clone <repository_url>
 cd ai_wooden_main
-```
-
-### 2. Create and Activate Virtual Environment
-```bash
 python3 -m venv venv
 source venv/bin/activate
-```
-
-### 3. Install Dependencies
-```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure Environment Variables
+### 2. Configure `.env`
 Create a `.env` file in the project root:
+
 ```env
 SECRET_KEY=your-django-secret-key-here
 DEBUG=True
 ALLOWED_HOSTS=127.0.0.1,localhost
+CSRF_TRUSTED_ORIGINS=http://127.0.0.1:8000,http://localhost:8000
 
 GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
 ```
 
-### 5. Run Database Migrations
+### 3. Database & Knowledge Base Setup
+The repository already includes a pre-seeded `db.sqlite3` and `chroma_db/`. If you are setting up a fresh database:
+
 ```bash
 python manage.py migrate
-```
 
-### 6. Load Seed Data & Knowledge Base
-```bash
-# Load sample products, orders, and demo refund requests
+# Option A: Load full current snapshot (includes 2026 dates)
+python manage.py loaddata data.json
+
+# Option B: Or load the original split fixtures
 python manage.py loaddata orders/fixtures/demo_data.json
 python manage.py loaddata orders/fixtures/fraud_test_data.json
 
-# Index company policy PDFs into ChromaDB
+# Index PDF documents into ChromaDB
 python manage.py loaddocuments
 ```
 
-### 7. Create Superuser (Admin Access)
+To clear any previous chat conversations locally while keeping users, products, orders, and refund requests:
+
 ```bash
-python manage.py createsuperuser
+python manage.py shell -c "from supports.models import Conversation; Conversation.objects.all().delete()"
 ```
 
-### 8. Start the Development Server
+### 4. Run the Development Server
 ```bash
 python manage.py runserver
 ```
 
-Open your browser:
-- **Customer Portal:** `http://localhost:8000/orders/`
-- **Staff Live Dashboard:** `http://localhost:8000/supports/dashboard/`
-- **Django Admin:** `http://localhost:8000/admin/`
+---
+
+## 🚀 Deployment Notes (Railway)
+
+- **`Procfile`:**
+  ```text
+  web: gunicorn ai_wooden_main.wsgi --bind 0.0.0.0:$PORT --workers 1 --worker-class gthread --threads 20 --timeout 0
+  ```
+  - `--workers 1` ensures all requests share the in-memory `subscribers` queue in `supports/event_queue.py`.
+  - `--worker-class gthread --threads 20` lets concurrent SSE streams and chat `POST` requests run without blocking each other.
+  - `--timeout 0` prevents Gunicorn from killing long-lived SSE connections after 30 seconds.
+- **Required Railway Environment Variables:**
+  - `SECRET_KEY`
+  - `DEBUG=False`
+  - `ALLOWED_HOSTS=web-production-5b8fff7c.up.railway.app`
+  - `CSRF_TRUSTED_ORIGINS=https://web-production-5b8fff7c.up.railway.app` *(no trailing slash)*
+  - `GEMINI_API_KEY`
+  - `GEMINI_MODEL`
 
 ---
 
 ## 🧪 Running Tests
 
-The test suite validates agent behavior, schema integrity, and risk escalation logic:
+Run the Django test suite for the `supports` and `orders` apps:
 
 ```bash
-python manage.py test supports
+python manage.py test supports orders
 ```
 
-Tests verify:
-- Safe fallback execution when tools are requested.
-- Autonomous manager escalation to fraud analyst when suspicious patterns emerge.
-- Validation that all tool parameter declarations match declared JSON properties.
-- Prevention of duplicate risk evaluation executions.
-
----
-
-## 🔒 Security & Best Practices
-
-- **Role Separation:** Customer chat endpoints require `@login_required` while admin monitoring dashboards strictly enforce `@staff_member_required`.
-- **System Prompt Guardrails:** System prompts prevent the AI from guessing tracking details, hallucinating orders, or approving refunds outside of manager authorization.
-- **Fail-Safe Execution:** Tool invocations are wrapped in exception handlers that return polite explanations to the model rather than breaking the conversation loop.
-- **Data Privacy:** Sensitive database credentials and AI API tokens are managed outside the repository using `python-decouple`.
-
----
-
-## 📄 License
-This project is proprietary and developed for TimberNest Handcrafted Wooden Furniture. All rights reserved.
-
+> Note: A standalone `test_api_key.py` helper script exists at the repository root and calls the Gemini API on import, so pass `supports orders` to `manage.py test` rather than running bare test discovery offline.
